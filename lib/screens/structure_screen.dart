@@ -66,7 +66,7 @@ class _StructureScreenState extends State<StructureScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -149,7 +149,7 @@ class _StructureScreenState extends State<StructureScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.15),
+                    color: AppTheme.primary.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.tune_rounded,
                     size: 16, color: AppTheme.primary),
@@ -175,8 +175,7 @@ class _StructureScreenState extends State<StructureScreen> {
   Widget _empty() => Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.account_tree_rounded,
-              size: 64,
-              color: AppTheme.textMuted.withValues(alpha: 0.6)),
+              size: 64, color: AppTheme.textMuted.withOpacity(0.6)),
           const SizedBox(height: 16),
           const Text('No files to display',
               style: TextStyle(color: AppTheme.textSecondary)),
