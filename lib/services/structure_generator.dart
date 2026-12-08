@@ -69,6 +69,10 @@ class StructureGenerator {
     }
   }
 
+  // --------------------------------------------------------------------------
+  // Text-based analyzers
+  // --------------------------------------------------------------------------
+
   static String _python(String content) {
     final lines = content.split('\n');
     final imports = <String>[];
@@ -82,8 +86,20 @@ class StructureGenerator {
           final name = part.trim().split(' ').first;
           if (name.isNotEmpty) imports.add(name);
         }
-      } else if (trimmed.startsWith('from ') && trimmed.contains(' import ')) {
-        imports.add(trimmed.substring(5, trimmed.indexOf(' import ')).trim());
+      } else if (trimmed.startsWith('from ') &&
+          trimmed.contains(' import ')) {
+        final idx = trimmed.indexOf(' import ');
+        final mod = trimmed.substring(5, idx).trim();
+        final rest = trimmed.substring(idx + 8).trim();
+        if (rest == '*' || rest.isEmpty) {
+          imports.add(mod);
+        } else {
+          for (final raw in rest.split(',')) {
+            // Handle "x as y" — only keep the original name
+            final name = raw.trim().split(RegExp(r'\s+as\s+')).first.trim();
+            if (name.isNotEmpty) imports.add('$mod.$name');
+          }
+        }
       } else if (trimmed.startsWith('class ')) {
         final match = RegExp(r'class\s+(\w+)').firstMatch(trimmed);
         if (match != null) classes.add(match.group(1)!);
@@ -117,14 +133,17 @@ class StructureGenerator {
         final match = RegExp(r'function\s+(\w+)').firstMatch(trimmed);
         if (match != null) funcs.add(match.group(1)!);
       }
-      final arrow =
-          RegExp(r'const\s+(\w+)\s*=\s*(?:async\s*)?\(').firstMatch(trimmed);
+
+      // Arrow functions: const/let/var x = (…) => …
+      final arrow = RegExp(
+        r'(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?\(',
+      ).firstMatch(trimmed);
       if (arrow != null && !funcs.contains(arrow.group(1)!)) {
         funcs.add(arrow.group(1)!);
       }
     }
-    return _build('📜 JavaScript / TypeScript', lines.length, imports, classes,
-        funcs);
+    return _build(
+        '📜 JavaScript / TypeScript', lines.length, imports, classes, funcs);
   }
 
   static String _html(String content) {
@@ -358,25 +377,48 @@ class StructureGenerator {
     return buffer.toString().trim();
   }
 
+  // --------------------------------------------------------------------------
+  // ZIP (streaming — no full-file load into RAM)
+  // --------------------------------------------------------------------------
+
   static Future<String> _zip(String path) async {
-    final bytes = await File(path).readAsBytes();
-    final archive = ZipDecoder().decodeBytes(bytes);
-    final buffer = StringBuffer();
-    buffer.writeln('📦 ZIP Archive');
-    buffer.writeln('${archive.files.length} entries');
-    buffer.writeln();
-    for (final file in archive.files.take(50)) {
-      final icon = file.isFile ? '📄' : '📁';
-      final size = file.isFile ? '  (${_formatSize(file.size)})' : '';
-      buffer.writeln('$icon ${file.name}$size');
+    final file = File(path);
+    if (!await file.exists()) return '📦 ZIP archive (missing)';
+
+    final input = InputFileStream(path);
+    try {
+      final archive = ZipDecoder().decodeStream(input);
+      final buffer = StringBuffer();
+      buffer.writeln('📦 ZIP Archive');
+      buffer.writeln('${archive.files.length} entries');
+      buffer.writeln();
+
+      var count = 0;
+      for (final f in archive.files) {
+        if (count >= 50) break;
+        final icon = f.isFile ? '📄' : '📁';
+        final size = f.isFile ? '  (${_formatSize(f.size)})' : '';
+        buffer.writeln('$icon ${f.name}$size');
+        count++;
+      }
+      if (archive.files.length > 50) {
+        buffer.writeln('… +${archive.files.length - 50} more');
+      }
+      return buffer.toString().trim();
+    } finally {
+      input.closeSync();
     }
-    if (archive.files.length > 50) {
-      buffer.writeln('… +${archive.files.length - 50} more');
-    }
-    return buffer.toString().trim();
   }
 
+  // --------------------------------------------------------------------------
+  // Generic fallback
+  // --------------------------------------------------------------------------
+
   static String _generic(CodeFile file, String content) {
+    if (content.isEmpty) {
+      return '📄 ${file.extension.toUpperCase()} File\n'
+          '(empty or binary — cannot preview)';
+    }
     final lines = content.split('\n');
     final buffer = StringBuffer();
     buffer.writeln('📄 ${file.extension.toUpperCase()} File');
