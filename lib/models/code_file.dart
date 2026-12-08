@@ -6,6 +6,7 @@ class CodeFile {
   final String? description;
   final String? structure;
   final DateTime addedAt;
+  final String? contentHash; // sha256 of file bytes (for dedup)
 
   CodeFile({
     required this.id,
@@ -15,6 +16,7 @@ class CodeFile {
     this.description,
     this.structure,
     required this.addedAt,
+    this.contentHash,
   });
 
   String get extension {
@@ -23,14 +25,34 @@ class CodeFile {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'name': name, 'storedName': storedName,
-    'category': category, 'description': description,
-    'structure': structure, 'addedAt': addedAt.toIso8601String(),
+    'id': id,
+    'name': name,
+    'storedName': storedName,
+    'category': category,
+    'description': description,
+    'structure': structure,
+    'addedAt': addedAt.toIso8601String(),
+    'contentHash': contentHash,
   };
 
-  factory CodeFile.fromJson(Map<String, dynamic> j) => CodeFile(
-    id: j['id'], name: j['name'], storedName: j['storedName'],
-    category: j['category'], description: j['description'],
-    structure: j['structure'], addedAt: DateTime.parse(j['addedAt']),
-  );
+  factory CodeFile.fromJson(Map<String, dynamic> j) {
+    final stored = (j['storedName'] as String?) ?? '';
+    // Defense-in-depth: refuse any storedName that could escape the files dir
+    if (stored.isEmpty ||
+        stored.contains('..') ||
+        stored.contains('/') ||
+        stored.contains(r'\')) {
+      throw const FormatException('Invalid storedName in metadata');
+    }
+    return CodeFile(
+      id: j['id'] as String,
+      name: j['name'] as String,
+      storedName: stored,
+      category: j['category'] as String?,
+      description: j['description'] as String?,
+      structure: j['structure'] as String?,
+      addedAt: DateTime.parse(j['addedAt'] as String),
+      contentHash: j['contentHash'] as String?,
+    );
+  }
 }
