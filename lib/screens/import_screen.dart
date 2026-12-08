@@ -218,7 +218,7 @@ class _ImportScreenState extends State<ImportScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           color: sel
-              ? AppTheme.primary.withValues(alpha: 0.2)
+              ? AppTheme.primary.withOpacity(0.2)
               : AppTheme.surfaceAlt,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
@@ -280,7 +280,7 @@ class _ImportScreenState extends State<ImportScreen> {
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-              color: AppTheme.primary.withValues(alpha: 0.35),
+              color: AppTheme.primary.withOpacity(0.35),
               blurRadius: 30,
               offset: const Offset(0, 14)),
         ],
@@ -301,7 +301,7 @@ class _ImportScreenState extends State<ImportScreen> {
           Text(
             'Pick any file — the vault path is copied after import.',
             style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.85),
+                color: Colors.white.withOpacity(0.85),
                 fontSize: 13,
                 height: 1.4),
           ),
@@ -339,8 +339,7 @@ class _ImportScreenState extends State<ImportScreen> {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(children: [
         Icon(Icons.inbox_rounded,
-            size: 64,
-            color: AppTheme.textMuted.withValues(alpha: 0.6)),
+            size: 64, color: AppTheme.textMuted.withOpacity(0.6)),
         const SizedBox(height: 16),
         const Text('No files yet',
             style:
@@ -356,7 +355,7 @@ class _ImportScreenState extends State<ImportScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
       ),
       child: Row(children: [
         _icon(f.extension),
@@ -455,7 +454,7 @@ class _ImportScreenState extends State<ImportScreen> {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.15),
+          color: c.withOpacity(0.15),
           borderRadius: BorderRadius.circular(12)),
       child: Icon(icon, color: c, size: 22),
     );
